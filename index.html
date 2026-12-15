@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<!-- Sudoku Game version 5.0
+    - Improve CSS style using var() for easy change.
+Author: WachR0@gmail.com
+First released: 28 Sept 2026
+Last updated: -
+Crdit : Modified and polished some codes by Gemini 3.5 free version
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <title>Sudoku Mobile</title> 
+<style>
+ :root {
+  --bg-color: #f0f2f5;
+  --pad-bg: #ffffff;
+  --text-color: #555555;
+  --cell-bg: #ffffff;
+  --selected-bg: #cce5ff;
+  --fixed-bg: #f0f0f0;
+  --msg-color :#d97706;
+}
+body {
+    margin: 0;
+    min-height: 100vh;
+    background-color:var(--bg-color);
+    color: var(--text-color);
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+ .game-pad {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    background-color: var(--pad-bg);
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+
+  select {
+    padding: 8px 12px;
+    border: 1px solid #9ca3af;
+    border-radius: 6px;
+    background: white;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .board {
+    display: grid;
+    /* Scale cells dynamically based on screen width */
+    grid-template-columns: repeat(9, minmax(32px, 42px));
+    grid-template-rows: repeat(9, minmax(32px, 42px));
+    border: 2px solid #333;
+    background-color: #ffffff; 
+  }
+ .cell {
+    border: 1px solid #ccc;
+    text-align: center;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: sans-serif;
+    color:var(--text-color);
+    background-color: var(--cell-bg);
+    user-select: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cell.selected {
+    background-color:var(--selected-bg) !important;
+    font-weight: bold;
+  }
+
+  .cell.fixed {
+    background-color: var(--fixed-bg);
+    font-weight: bold;
+    color: #333;
+  }
+
+  .cell.user-input {
+    color: #0066cc;
+  }
+   
+  /* Thicker internal borders for 3x3 blocks */
+  .cell:nth-child(9n+3), .cell:nth-child(9n+6) {
+    border-right: 2px solid #333;
+  }
+  .cell:nth-child(n+19):nth-child(-n+27),
+  .cell:nth-child(n+46):nth-child(-n+54) {
+    border-bottom: 2px solid #333;
+  }
+
+  /* On-screen number pad for mobile */
+  .num-pad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .num-btn, .action-num-btn {
+    padding: 12px 0;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    background-color: #e2e8f0;
+    color: #1e293b;
+    cursor: pointer;
+  }
+
+  .action-num-btn {
+    background-color: #cbd5e1;
+  }
+  .button-group {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  button.control-btn {
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    background-color: #007bff;
+    color: white;
+    font-weight: bold;
+  }
+   button.control-btn:hover {
+    background-color: #032d5b;
+  }
+
+  #msg {
+    font-weight: bold;
+    font-size: 1rem;
+    color: var(--msg-color);
+    min-height: 20px;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+   <!-- <h1>Sudoku Game</h1>  -->
+  <main class="game-pad">
+    <div>
+      <select id="level">
+        <option value="easy" selected>Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+
+    <div id="sudokuBoard" class="board"></div>
+
+    <!-- On-screen keypad optimized for touch screens -->
+    <div class="num-pad">
+      <button class="num-btn" data-val="1">1</button>
+      <button class="num-btn" data-val="2">2</button>
+      <button class="num-btn" data-val="3">3</button>
+      <button class="num-btn" data-val="4">4</button>
+      <button class="num-btn" data-val="5">5</button>
+      <button class="num-btn" data-val="6">6</button>
+      <button class="num-btn" data-val="7">7</button>
+      <button class="num-btn" data-val="8">8</button>
+      <button class="num-btn" data-val="9">9</button>
+ <!-- <button class="action-num-btn" id="btn-clear">⌫</button>     &#9003; 
+     <button class="action-num-btn" id="btn-clear">&larr;</button> -->
+     <button class="action-num-btn" id="btn-del">del</button>
+    </div>
+     
+    <div class="button-group">
+      <button class="control-btn" id="btn-newGame">New Game</button>
+      <button class="control-btn" id="btn-check">Check</button>
+      <button class="control-btn" id="btn-reset">Reset</button>
+    </div>
+    
+    <p id="msg" aria-live="polite"></p>
+  </main>
+
+ <script>
+const board = document.getElementById('sudokuBoard');
+const levelSelect = document.getElementById("level");
+const btnCheck = document.getElementById("btn-check");
+const btnReset = document.getElementById("btn-reset");
+const btnNewGame = document.getElementById("btn-newGame");
+const message = document.getElementById("msg");
+
+let solution = [];
+let puzzle = [];
+let dataPlayer = [];
+let selectedIndex = null;
+
+// Build grid using interactive divs instead of inputs
+for (let i = 0; i < 81; i++) {
+  const cell = document.createElement('div');
+  cell.classList.add('cell');
+  cell.dataset.index = i;
+  
+  cell.addEventListener('click', () => {
+    // Only allow selecting non-fixed cells
+    if (cell.classList.contains('fixed')) return;
+    
+    document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
+    cell.classList.add('selected');
+    selectedIndex = i;
+  });
+
+  board.appendChild(cell);
+}
+// Number pad listeners
+document.querySelectorAll('.num-btn').forEach(button => {
+  button.addEventListener('click', () => {
+    if (selectedIndex === null) return;
+    const cells = document.querySelectorAll('.cell');
+    const targetCell = cells[selectedIndex];
+    if (!targetCell.classList.contains('fixed')) {
+      const val = button.getAttribute('data-val');
+      targetCell.textContent = val;
+      targetCell.classList.add('user-input');
+      dataPlayer[selectedIndex] = Number(val);
+    }
+  });
+});
+// Delete button listener
+document.getElementById('btn-del').addEventListener('click', () => {
+  if (selectedIndex === null) return;
+  const cells = document.querySelectorAll('.cell');
+  const targetCell = cells[selectedIndex];
+  
+  if (!targetCell.classList.contains('fixed')) {
+    targetCell.textContent = '';
+    targetCell.classList.remove('user-input');
+    dataPlayer[selectedIndex] = 0;
+  }
+});
+// Keyboard support for physical keyboards & external tablet keyboards
+document.addEventListener('keydown', (e) => {
+  // If no cell is selected, ignore keyboard input
+  if (selectedIndex === null) return;
+  const cells = document.querySelectorAll('.cell');
+  const targetCell = cells[selectedIndex];
+  // Do nothing if the selected cell is a fixed puzzle number
+  if (targetCell.classList.contains('fixed')) return;
+
+  // Handle number keys 1 through 9
+  if (e.key >= '1' && e.key <= '9') {
+    targetCell.textContent = e.key;
+    targetCell.classList.add('user-input');
+    dataPlayer[selectedIndex] = Number(e.key);
+  } 
+  
+  // Handle Backspace or Delete keys to clear the cell
+  else if (e.key === 'Backspace' || e.key === 'Delete') {
+    targetCell.textContent = '';
+    targetCell.classList.remove('user-input');
+    dataPlayer[selectedIndex] = 0;
+  }
+});
+btnCheck.addEventListener('click', checkAnswer);
+btnReset.addEventListener('click', resetGame);
+btnNewGame.addEventListener('click', newGame);
+newGame();
+
+function newGame() {
+  message.textContent = '';
+  selectedIndex = null;
+  solution = new Array(81).fill(0);
+  createSudokuNumbers(solution);
+  puzzle = [...solution];
+  createPuzzle(puzzle, getDifficulty());
+  dataPlayer = [...puzzle];
+  showSudokuBoard(dataPlayer);
+}
+function isValid(board, index, number){
+  const row = Math.floor(index / 9); 
+  const col = index % 9;
+  
+  for (let c = 0; c < 9; c++){
+    if (board[row * 9 + c] === number) return false;
+  }
+  for (let r = 0; r < 9; r++) {
+    if (board[r * 9 + col] === number) return false;
+  }
+  const startRow = Math.floor(row / 3) * 3;
+  const startCol = Math.floor(col / 3) * 3;
+  for (let r = 0; r < 3; r++){
+    for (let c = 0; c < 3; c++){
+      const boxIndex = (startRow + r) * 9 + (startCol + c);
+      if (board[boxIndex] === number) return false;
+    }
+  }
+  return true;
+}
+function createSudokuNumbers(dataArray){
+  let i = dataArray.indexOf(0);  
+  if (i === -1) return true;
+  let digits = [1,2,3,4,5,6,7,8,9];  // possible digits number   
+  let numbers = digits.sort(() => Math.random() - 0.5);
+  for (let number of numbers) {
+    if (isValid(dataArray, i, number)) {
+      dataArray[i] = number;
+      if (createSudokuNumbers(dataArray)) return true;
+      dataArray[i] = 0;   
+    }
+   }
+   return false;  
+}
+function getDifficulty(){
+  switch (levelSelect.value) {
+    case "easy" : return 30;  
+    case "medium": return 45;  
+    case "hard": return 55; 
+  }
+}
+function createPuzzle(dataArray, count){
+  let blankCellsCount = 0;
+  while (blankCellsCount < count) {
+    let i = Math.floor(Math.random() * 81);
+    if (dataArray[i] !== 0) {
+      dataArray[i] = 0;
+      blankCellsCount++;
+    }
+  }
+}
+function showSudokuBoard(board) {
+  const cells = document.querySelectorAll('.cell'); 
+  cells.forEach(cell => {
+    cell.classList.remove('selected', 'fixed', 'user-input');
+  });  
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const index = r * 9 + c;
+      const cell = cells[index];
+      if (board[index] != 0){
+        cell.textContent = board[index];
+        cell.classList.add("fixed");
+      } else {
+        cell.textContent = '';
+      }
+    }
+  }
+}
+function checkAnswer() {
+ if (dataPlayer.includes(0)) {
+    message.textContent = 'Found some blank cell(s).';
+    return;
+}
+if (isGameCompleted()) {
+    message.textContent = 'Congratulations! You win!';
+} else {
+    message.textContent = 'Incorrect answers, please recheck.';
+}
+}
+function isGameCompleted() {
+  for (let i = 0; i < 81 ; i++) {
+    if (dataPlayer[i] != solution[i])
+       return false;
+  }
+  return true;
+}
+function resetGame(){
+  dataPlayer = [...puzzle];
+  showSudokuBoard(puzzle);
+  message.textContent = '';
+  selectedIndex = null;
+}
+ </script>
+</body>
+</html>
