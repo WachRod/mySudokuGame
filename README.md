@@ -6,4 +6,4 @@ Wanna play this game go to this link:
 https://wachrod.github.io/mySudokuGame/
 
 Enjoy!
-<img width="1267" height="1840" alt="sudoku00" src="https://github.com/user-attachments/assets/334473ad-7652-4d14-9d46-0e1480ce6ac1" />
+<img width="317" height="460" alt="sudoku00" src="https://github.com/user-attachments/assets/334473ad-7652-4d14-9d46-0e1480ce6ac1" />
